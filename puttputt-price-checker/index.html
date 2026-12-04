@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Price Check">
+<title>Putt Putt Price Checker</title>
+<style>
+  :root {
+    --red: #d32f2f;
+    --red-dark: #9a1c1c;
+    --red-deep: #7a1414;
+    --yellow: #fbc02d;
+    --bg: #000000;
+    --card: #ffffff;
+    --text: #212121;
+    --muted: #616161;
+    --green: #2e7d32;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 16px env(safe-area-inset-left);
+  }
+  header {
+    background: var(--red-deep);
+    color: #fff;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header button {
+    background: rgba(255,255,255,.15);
+    color: #fff;
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  main { padding: 12px; max-width: 960px; margin: 0 auto; }
+
+  /* ---------- people pickers ---------- */
+  /* top area: pickers on the left, square buttons in the space on the right */
+  .top { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .pickers { display: flex; flex-direction: column; gap: 10px; }
+  .picker {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: auto auto;   /* banner ends right after 9+ */
+    align-items: center;
+    column-gap: 14px;
+  }
+  .picker .label { font-size: 20px; font-weight: 700; width: 125px; }
+  .picker .label small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .nums { display: flex; gap: 6px; }
+
+  .side { display: flex; gap: 12px; align-items: stretch; flex: 1; min-width: 140px; }
+  .square {
+    flex: 1;
+    min-width: 140px;
+    max-width: 170px;
+    border: 3px solid var(--red);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--red);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 8px;
+    gap: 8px;
+  }
+  .square.on { background: var(--red); color: #fff; }
+  .square .big { display: block; font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .square small { display: block; font-size: 13px; font-weight: 600; opacity: .85; margin-top: 4px; }
+  .sq-hit { background: none; border: 0; color: inherit; width: 100%; flex: 1; padding: 0; }
+  .square .stepper { gap: 4px; }
+  .square .stepper input { width: 46px; height: 40px; font-size: 18px; }
+  .square .stepper button { width: 38px; height: 40px; font-size: 22px; background: #fff; color: var(--red); }
+  .nums button {
+    width: 50px; height: 50px;
+    border: 0; border-radius: 8px;
+    background: var(--red); color: #fff;
+    font-size: 24px; font-weight: 600;
+  }
+  .nums button.more { width: auto; min-width: 50px; padding: 0 8px; font-size: 17px; }
+  .nums button.sel { background: var(--yellow); color: #3e2723; }
+
+  /* steppers (9+ and glow balls) */
+  .stepper { display: none; align-items: center; gap: 8px; }
+  .stepper.open { display: flex; }
+  .picker .stepper { grid-column: 1 / -1; justify-content: flex-end; padding-top: 8px; }
+  .stepper input {
+    width: 80px; height: 48px;
+    font-size: 22px; text-align: center;
+    border: 2px solid var(--red); border-radius: 8px;
+  }
+  .stepper button {
+    width: 48px; height: 48px;
+    border: 0; border-radius: 8px;
+    background: var(--red-dark); color: #fff;
+    font-size: 24px; font-weight: 700;
+  }
+
+  /* ---------- options ---------- */
+  .options {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .toggle {
+    border: 2px solid var(--red);
+    background: #fff;
+    color: var(--red);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    height: 44px;
+  }
+  .toggle.on { background: var(--red); color: #fff; }
+  .discount { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .discount span { font-weight: 600; color: var(--muted); }
+  .discount input {
+    width: 80px; height: 44px;
+    font-size: 18px; text-align: center;
+    border: 2px solid #bbb; border-radius: 8px;
+  }
+  .seg { display: flex; }
+  .seg button {
+    height: 44px; width: 44px;
+    border: 2px solid var(--green);
+    background: #fff; color: var(--green);
+    font-size: 18px; font-weight: 700;
+  }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+  .seg button.on { background: var(--green); color: #fff; }
+
+  /* ---------- result cards ---------- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  .card .head { background: var(--red-dark); color: #fff; text-align: center; padding: 8px; }
+  .card.has-badge .head { padding: 8px 48px; }
+  .card.holiday .head { background: #a07800; }
+  .card.holiday .price { background: #c99700; }
+  .card .head .name { font-size: 18px; font-weight: 700; }
+  .card .head .games { font-size: 14px; opacity: .85; }
+  .card .price { background: var(--red); color: #fff; text-align: center; padding: 12px 8px; }
+  .card .total { font-size: 34px; font-weight: 700; }
+  .card .total.na { font-size: 22px; padding: 10px 0; }
+  .card .pp { font-size: 15px; opacity: .9; }
+  .badge {
+    position: absolute; top: 6px; right: 6px;
+    background: var(--yellow); color: var(--red-deep);
+    border-radius: 50%;
+    width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 10px; font-weight: 800; line-height: 1.1;
+    transform: rotate(8deg);
+  }
+  .breakdown { padding: 8px 10px; font-size: 14px; }
+  .line span:last-child { white-space: nowrap; }
+  .line { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #ddd; }
+  .line:last-child { border-bottom: 0; }
+  .line.minus { color: var(--green); }
+  .line.fam { font-weight: 600; }
+  .note { font-size: 13px; color: var(--green); padding-top: 6px; font-weight: 600; }
+  .warn { font-size: 13px; color: var(--red); padding-top: 6px; font-weight: 600; }
+  .empty { color: var(--muted); text-align: center; padding: 14px 0; }
+
+  /* iPad portrait */
+  @media (max-width: 880px) {
+    .nums button { width: 44px; height: 44px; font-size: 21px; }
+    .nums button.more { min-width: 44px; font-size: 16px; }
+    .picker .label { width: 110px; font-size: 19px; }
+    .nums { gap: 5px; }
+  }
+  @media (max-width: 790px) {
+    .nums button { width: 40px; height: 44px; }
+    .nums button.more { min-width: 40px; padding: 0 6px; }
+    .picker .label { width: 102px; }
+    .picker { column-gap: 10px; }
+  }
+  @media (max-width: 700px) {
+    .picker { grid-template-columns: 1fr; row-gap: 8px; }
+    .picker .label { text-align: center; width: auto; }
+    .nums { flex-wrap: wrap; justify-content: center; }
+    .nums button { width: 46px; height: 46px; font-size: 20px; }
+    .side { width: 100%; justify-content: center; }
+    .square { min-height: 130px; flex: 1; }
+    .nums button.more { min-width: 46px; }
+    .discount { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span>Putt Putt Price Checker</span>
+  <button id="reset">Clear</button>
+</header>
+
+<main>
+  <div class="top">
+  <div class="pickers">
+  <section class="picker" data-group="adults">
+    <div class="label">Adults <small>18+</small></div>
+    <div class="nums"></div>
+    <div class="stepper">
+      <button data-step="-1">−</button>
+      <input type="number" inputmode="numeric" min="0" max="999">
+      <button data-step="1">+</button>
+    </div>
+  </section>
+
+  <section class="picker" data-group="kids">
+    <div class="label">Child/Conc <small>4–17, pension, senior</small></div>
+    <div class="nums"></div>
+    <div class="stepper">
+      <button data-step="-1">−</button>
+      <input type="number" inputmode="numeric" min="0" max="999">
+      <button data-step="1">+</button>
+    </div>
+  </section>
+  </div>
+
+  <div class="side">
+    <div class="square" id="glowBox">
+      <button class="sq-hit" id="glow"><span class="big">Glow Balls</span><small id="glowSub">Tap to add</small></button>
+      <div class="stepper" id="glowStepper">
+        <button data-step="-1">−</button>
+        <input type="number" inputmode="numeric" min="0" max="999">
+        <button data-step="1">+</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <section class="options">
+    <button class="toggle" id="adultsAtKid">Adults @ Kids price</button>
+    <button class="toggle" id="famCoupon">−$5 Family</button>
+    <button class="toggle" id="holiday">14 Day Pass</button>
+    <button class="toggle" id="online">Online Price</button>
+    <div class="discount">
+      <span>Discount</span>
+      <input type="number" id="discVal" inputmode="decimal" min="0" placeholder="0">
+      <div class="seg">
+        <button id="discDollar" class="on">$</button>
+        <button id="discPct">%</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="cards" id="cards"></section>
+</main>
+
+<script>
+/* =====================================================
+   PRICES - edit these when prices change
+   ===================================================== */
+const PRICES = [
+  { id: "single",   name: "Single Pass",   games: 1, adult: 22, child: 18, family:  80, badge: null },
+  { id: "combo",    name: "Combo Pass",    games: 2, adult: 26, child: 22, family:  90, badge: "Great<br>Value!" },
+  { id: "ultimate", name: "Ultimate Pass", games: 3, adult: 30, child: 26, family: 100, badge: "Best<br>Value!",
+    // Shooting Star Special: discount when glow balls are added to an Ultimate Pass
+    glowDeal: { adult: 4, child: 4, family: 10 } },
+];
+
+const GLOW_BALL_PRICE = 10;
+
+const FAMILY_RULES = {
+  size: 4,        // people per family pass
+  maxAdults: 2,   // max adults on one family pass
+  minAdults: 1,   // a family pass needs at least one adult
+  maxPasses: 1,   // family passes allowed per group (set to Infinity to allow more)
+  couponOff: 5,   // the "-$5 Family" coupon, taken off each family pass
+};
+
+const HOLIDAY_PASS = {
+  price: 129,      // 2 adults + 2 children/concessions, unlimited games for 14 days
+  adults: 2,
+  kids: 2,
+  extraKid: 15,    // each extra child on top
+  maxExtraKids: 2,
+};
+
+const ONLINE_DISCOUNT = 10;   // percent off with "Online Price"
+
+/* =====================================================
+   PRICING LOGIC
+   Tries every way of putting people on family passes
+   (including none) and keeps the cheapest.
+   ===================================================== */
+// PRICING START
+function bestPrice(tier, adults, kids, opts) {
+  const adultPrice  = opts.adultsAtKid ? tier.child : tier.adult;
+  const childPrice  = tier.child;
+  const familyPrice = tier.family - (opts.famCoupon ? FAMILY_RULES.couponOff : 0);
+  const balls = opts.glow || 0;
+
+  const maxPasses = Math.min(FAMILY_RULES.maxPasses,
+                             Math.floor((adults + kids) / FAMILY_RULES.size));
+  let best = null;
+
+  for (let passes = 0; passes <= maxPasses; passes++) {
+    // how many adults go on the family passes
+    for (let famAdults = passes * FAMILY_RULES.minAdults;
+         famAdults <= passes * FAMILY_RULES.maxAdults; famAdults++) {
+      const famKids = passes * FAMILY_RULES.size - famAdults;
+      if (famAdults > adults || famKids > kids || famKids < 0) continue;
+
+      const extraAdults = adults - famAdults;
+      const extraKids   = kids - famKids;
+      const tickets = passes * familyPrice + extraAdults * adultPrice + extraKids * childPrice;
+      const g = glowCost(tier, passes, extraAdults, extraKids, balls);
+      const subtotal = tickets + g.cost - g.starOff;
+
+      if (best === null || subtotal < best.subtotal) {
+        best = { passes, famAdults, famKids, extraAdults, extraKids,
+                 adultPrice, childPrice, familyPrice,
+                 glowBalls: g.balls, glowCost: g.cost, starOff: g.starOff, subtotal };
+      }
+    }
+  }
+  const gi = glowCost(tier, 0, adults, kids, balls);
+  best.individualOnly = adults * adultPrice + kids * childPrice + gi.cost - gi.starOff;
+  return best;
+}
+
+// Glow balls cost GLOW_BALL_PRICE each. On tiers with a glowDeal (Ultimate)
+// the Shooting Star Special comes off: $4 for each individual ticket with a
+// glow ball, or $10 for a family pass when all 4 players get one.
+function glowCost(tier, passes, extraAdults, extraKids, balls) {
+  if (!balls) return { balls: 0, cost: 0, starOff: 0 };
+  let starOff = 0;
+  const deal = tier.glowDeal;
+  if (deal) {
+    let left = balls;
+    const onAdults = Math.min(left, extraAdults); left -= onAdults;
+    const onKids   = Math.min(left, extraKids);   left -= onKids;
+    const famSets  = Math.min(passes, Math.floor(left / FAMILY_RULES.size));
+    starOff = onAdults * deal.adult + onKids * deal.child + famSets * deal.family;
+  }
+  return { balls, cost: balls * GLOW_BALL_PRICE, starOff };
+}
+
+// 14 Day Holiday Pass: 2 adults + 2 kids, up to 2 extra kids at $15 each.
+function holidayPrice(adults, kids, opts) {
+  const H = HOLIDAY_PASS;
+  if (adults > H.adults || kids > H.kids + H.maxExtraKids) {
+    return { valid: false };
+  }
+  const extraKids = Math.max(0, kids - H.kids);
+  const balls = opts.glow || 0;
+  const glow = balls * GLOW_BALL_PRICE;
+  return { valid: true, extraKids, glowBalls: balls, glowCost: glow,
+           subtotal: H.price + extraKids * H.extraKid + glow };
+}
+// PRICING END
+
+/* =====================================================
+   STATE + UI
+   ===================================================== */
+const DEFAULTS = {
+  adults: 0, kids: 0,
+  adultsAtKid: false, famCoupon: false, holiday: false, online: false,
+  glow: 0, glowOpen: false,
+  discVal: 0, discType: "$",
+};
+const state = { ...DEFAULTS };
+
+const money = n => "$" + n.toFixed(2);
+const clampInt = v => Math.max(0, Math.min(999, parseInt(v, 10) || 0));
+
+function buildPicker(section) {
+  const group = section.dataset.group;
+  const nums = section.querySelector(".nums");
+  const stepper = section.querySelector(".stepper");
+  const input = stepper.querySelector("input");
+
+  for (let i = 0; i <= 8; i++) {
+    const b = document.createElement("button");
+    b.textContent = i;
+    b.dataset.n = i;
+    b.onclick = () => { stepper.classList.remove("open"); setValue(group, i); };
+    nums.appendChild(b);
+  }
+  const more = document.createElement("button");
+  more.className = "more";
+  more.textContent = "9+";
+  more.onclick = () => {
+    stepper.classList.add("open");
+    if (state[group] < 9) setValue(group, 9);
+    input.focus();
+    input.select();
+  };
+  nums.appendChild(more);
+  wireStepper(stepper, group);
+}
+
+function wireStepper(stepper, key) {
+  const input = stepper.querySelector("input");
+  input.oninput = () => { state[key] = clampInt(input.value); render(); };
+  stepper.querySelectorAll("[data-step]").forEach(b => {
+    b.onclick = () => setValue(key, Math.max(0, state[key] + Number(b.dataset.step)));
+  });
+}
+
+function setValue(key, n) {
+  state[key] = n;
+  render();
+}
+
+// Online price first, then the manual discount
+function applyDiscounts(amount) {
+  const onlineOff = state.online ? amount * ONLINE_DISCOUNT / 100 : 0;
+  let after = amount - onlineOff;
+  let off = 0;
+  const v = state.discVal;
+  if (v > 0) {
+    off = state.discType === "%" ? after * Math.min(v, 100) / 100 : v;
+    off = Math.min(off, after);
+  }
+  return { total: after - off, onlineOff, off };
+}
+
+function render() {
+  // picker highlight
+  document.querySelectorAll(".picker").forEach(section => {
+    const group = section.dataset.group;
+    const n = state[group];
+    const stepper = section.querySelector(".stepper");
+    const input = stepper.querySelector("input");
+    section.querySelectorAll(".nums button").forEach(b => {
+      if (b.classList.contains("more")) {
+        b.classList.toggle("sel", n > 8);
+        b.textContent = n > 8 ? n : "9+";
+      } else {
+        b.classList.toggle("sel", Number(b.dataset.n) === n);
+      }
+    });
+    if (document.activeElement !== input) input.value = n;
+    if (n > 8) stepper.classList.add("open");
+  });
+
+  // option toggles
+  const tog = (id, on) => document.getElementById(id).classList.toggle("on", on);
+  tog("adultsAtKid", state.adultsAtKid);
+  tog("famCoupon", state.famCoupon);
+  tog("holiday", state.holiday);
+  tog("online", state.online);
+  tog("glowBox", state.glow > 0);
+  tog("discDollar", state.discType === "$");
+  tog("discPct", state.discType === "%");
+
+  // glow ball stepper
+  const glowStepper = document.getElementById("glowStepper");
+  const glowInput = glowStepper.querySelector("input");
+  glowStepper.classList.toggle("open", state.glowOpen);
+  if (document.activeElement !== glowInput) glowInput.value = state.glow;
+  document.getElementById("glowSub").textContent = state.glowOpen ? "Tap to remove" : "Tap to add";
+
+  // cards
+  const people = state.adults + state.kids;
+  const cards = document.getElementById("cards");
+  cards.innerHTML = "";
+
+  PRICES.forEach(tier => {
+    const r = bestPrice(tier, state.adults, state.kids, state);
+    const d = applyDiscounts(r.subtotal);
+    let lines = "";
+
+    if (people === 0 && !state.glow) {
+      lines = `<div class="empty">Pick adults and kids</div>`;
+    } else {
+      if (r.passes > 0) {
+        const who = `${r.famAdults}A + ${r.famKids}C`;
+        const label = r.passes > 1 ? `${r.passes} × Family pass (${who})` : `Family pass (${who})`;
+        lines += line(label, r.passes * tier.family, "fam");
+        if (state.famCoupon) lines += line(`−$${FAMILY_RULES.couponOff} Family coupon`, -r.passes * FAMILY_RULES.couponOff, "minus");
+      }
+      if (r.extraAdults > 0) {
+        const tag = state.adultsAtKid ? " @ kid price" : "";
+        lines += line(`${r.extraAdults} × Adult${tag} @ ${money(r.adultPrice)}`, r.extraAdults * r.adultPrice);
+      }
+      if (r.extraKids > 0) lines += line(`${r.extraKids} × Child @ ${money(r.childPrice)}`, r.extraKids * r.childPrice);
+      lines += glowLines(r);
+      lines += discountLines(d);
+      if (r.passes > 0 && r.individualOnly > r.subtotal) {
+        lines += `<div class="note">Family pass saves ${money(r.individualOnly - r.subtotal)} vs individual tickets</div>`;
+      }
+    }
+
+    addCard(cards, {
+      name: tier.name,
+      sub: `${tier.games} Game${tier.games > 1 ? "s" : ""}`,
+      badge: tier.badge,
+      total: d.total, people, lines,
+    });
+  });
+
+  if (state.holiday) {
+    const h = holidayPrice(state.adults, state.kids, state);
+    if (!h.valid) {
+      addCard(cards, {
+        name: "14 Day Holiday Pass", sub: "Unlimited games", cls: "holiday",
+        na: "Doesn't fit this group",
+        lines: `<div class="warn">Max ${HOLIDAY_PASS.adults} adults and ${HOLIDAY_PASS.kids + HOLIDAY_PASS.maxExtraKids} children/conc</div>`,
+      });
+    } else {
+      const d = applyDiscounts(h.subtotal);
+      let lines = line(`Holiday pass (${HOLIDAY_PASS.adults}A + ${HOLIDAY_PASS.kids}C)`, HOLIDAY_PASS.price, "fam");
+      if (h.extraKids > 0) lines += line(`${h.extraKids} × Extra child @ ${money(HOLIDAY_PASS.extraKid)}`, h.extraKids * HOLIDAY_PASS.extraKid);
+      lines += glowLines(h);
+      lines += discountLines(d);
+      lines += `<div class="note">Photo taken as their pass · valid 14 days from first visit</div>`;
+      addCard(cards, {
+        name: "14 Day Holiday Pass", sub: "Unlimited games", cls: "holiday",
+        total: d.total, people, lines,
+      });
+    }
+  }
+}
+
+function glowLines(r) {
+  let s = "";
+  if (r.glowBalls > 0) s += line(`${r.glowBalls} × Glow ball @ ${money(GLOW_BALL_PRICE)}`, r.glowCost);
+  if (r.starOff > 0) s += line("Shooting Star Special", -r.starOff, "minus");
+  return s;
+}
+
+function discountLines(d) {
+  let s = "";
+  if (d.onlineOff > 0) s += line(`Online price −${ONLINE_DISCOUNT}%`, -d.onlineOff, "minus");
+  if (d.off > 0) {
+    const lbl = state.discType === "%" ? `Discount ${state.discVal}%` : "Discount";
+    s += line(lbl, -d.off, "minus");
+  }
+  return s;
+}
+
+function addCard(container, c) {
+  const card = document.createElement("div");
+  card.className = "card " + (c.cls || "") + (c.badge ? " has-badge" : "");
+  let priceHtml;
+  if (c.na) {
+    priceHtml = `<div class="total na">${c.na}</div>`;
+  } else {
+    const pp = c.people > 0 ? c.total / c.people : 0;
+    priceHtml = `<div class="total">${money(c.total)}</div><div class="pp">${money(pp)} pp</div>`;
+  }
+  card.innerHTML = `
+    <div class="head"><div class="name">${c.name}</div><div class="games">${c.sub}</div></div>
+    ${c.badge ? `<div class="badge">${c.badge}</div>` : ""}
+    <div class="price">${priceHtml}</div>
+    <div class="breakdown">${c.lines}</div>`;
+  container.appendChild(card);
+}
+
+function line(label, amount, cls = "") {
+  const amt = amount < 0 ? "−" + money(-amount) : money(amount);
+  return `<div class="line ${cls}"><span>${label}</span><span>${amt}</span></div>`;
+}
+
+/* ---------- wire up ---------- */
+document.querySelectorAll(".picker").forEach(buildPicker);
+wireStepper(document.getElementById("glowStepper"), "glow");
+
+const flip = key => () => { state[key] = !state[key]; render(); };
+document.getElementById("adultsAtKid").onclick = flip("adultsAtKid");
+document.getElementById("famCoupon").onclick  = flip("famCoupon");
+document.getElementById("holiday").onclick    = flip("holiday");
+document.getElementById("online").onclick     = flip("online");
+
+// Glow Balls: opens a − / number / + stepper, starting at one per player.
+// Tap again to remove glow balls and close it.
+document.getElementById("glow").onclick = () => {
+  if (state.glowOpen) {
+    state.glowOpen = false;
+    state.glow = 0;
+  } else {
+    state.glowOpen = true;
+    state.glow = Math.max(1, state.adults + state.kids);
+  }
+  render();
+};
+
+document.getElementById("discDollar").onclick = () => { state.discType = "$"; render(); };
+document.getElementById("discPct").onclick    = () => { state.discType = "%"; render(); };
+document.getElementById("discVal").oninput = e => { state.discVal = parseFloat(e.target.value) || 0; render(); };
+
+document.getElementById("reset").onclick = () => {
+  Object.assign(state, DEFAULTS);
+  document.getElementById("discVal").value = "";
+  document.querySelectorAll(".picker .stepper").forEach(s => s.classList.remove("open"));
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
